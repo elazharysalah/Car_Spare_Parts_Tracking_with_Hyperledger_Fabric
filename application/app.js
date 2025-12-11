@@ -4,10 +4,20 @@ const cors = require('cors');
 const { Gateway, Wallets } = require('fabric-network');
 const path = require('path');
 const fs = require('fs');
+const QRCode = require('qrcode');
 
 const app = express();
 app.use(cors());
 app.use(bodyParser.json());
+
+// Serve static files (dashboard UI)
+app.use(express.static(path.join(__dirname, 'public')));
+
+// Logging middleware - logs every incoming request
+app.use((req, res, next) => {
+    console.log(`[${new Date().toISOString()}] ${req.method} ${req.url}`);
+    next();
+});
 
 const PORT = 3000;
 const CHANNEL_NAME = 'mychannel';
@@ -43,17 +53,35 @@ async function connectToNetwork() {
 
 // Routes
 
-// Root route - API info
-app.get('/', (req, res) => {
+// API info route
+app.get('/api', (req, res) => {
     res.json({
         message: 'Spare Parts Blockchain API',
         endpoints: {
+            'GET /': 'Dashboard UI',
+            'GET /api/whoami': 'Get current user MSP ID',
             'POST /parts': 'Create a new part (body: {id, name, manufacturer, owner})',
-            'GET /parts/:id': 'Get part details by ID',
+            'GET /parts/:id': 'Get part details by ID (includes QR code)',
+            'GET /parts/:id/history': 'Get history of changes for a part',
             'PUT /parts/:id/transfer': 'Transfer part ownership (body: {newOwner})',
+            'POST /parts/:id/maintenance': 'Add maintenance log (body: {message})',
             'DELETE /parts/:id': 'Delete a part by ID'
         }
     });
+});
+
+// Get current user's MSP ID (for testing access control)
+app.get('/api/whoami', async (req, res) => {
+    try {
+        const { gateway, contract } = await connectToNetwork();
+        const result = await contract.evaluateTransaction('GetCallerIdentity');
+
+        await gateway.disconnect();
+        res.json({ mspId: result.toString(), message: 'This is the MSP ID of the current user' });
+    } catch (error) {
+        console.error(`Failed to get identity: ${error}`);
+        res.status(500).json({ error: error.message });
+    }
 });
 
 // Create a new part
@@ -73,14 +101,41 @@ app.post('/parts', async (req, res) => {
     }
 });
 
-// Get a part details
+// Get a part details (with QR code)
 app.get('/parts/:id', async (req, res) => {
     try {
         const { gateway, contract } = await connectToNetwork();
         const result = await contract.evaluateTransaction('ReadPart', req.params.id);
 
         await gateway.disconnect();
-        res.json(JSON.parse(result.toString()));
+        
+        const part = JSON.parse(result.toString());
+        
+        // Generate QR code with the API URL for this part
+        const partUrl = `http://localhost:${PORT}/parts/${req.params.id}`;
+        const qrCodeDataUrl = await QRCode.toDataURL(partUrl);
+        
+        // Add QR code to response
+        res.json({
+            ...part,
+            qrCode: qrCodeDataUrl
+        });
+    } catch (error) {
+        console.error(`Failed to evaluate transaction: ${error}`);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Get part history
+app.get('/parts/:id/history', async (req, res) => {
+    try {
+        const { gateway, contract } = await connectToNetwork();
+        const result = await contract.evaluateTransaction('GetPartHistory', req.params.id);
+
+        await gateway.disconnect();
+        // Result is a JSON string, parse it
+        const historyString = result.toString();
+        res.json(JSON.parse(historyString));
     } catch (error) {
         console.error(`Failed to evaluate transaction: ${error}`);
         res.status(500).json({ error: error.message });
@@ -98,6 +153,27 @@ app.put('/parts/:id/transfer', async (req, res) => {
 
         await gateway.disconnect();
         res.json({ success: true, message: `Part ${req.params.id} transferred to ${newOwner}` });
+    } catch (error) {
+        console.error(`Failed to submit transaction: ${error}`);
+        res.status(500).json({ error: error.message });
+    }
+});
+
+// Add maintenance log
+app.post('/parts/:id/maintenance', async (req, res) => {
+    try {
+        const { gateway, contract } = await connectToNetwork();
+        const { message } = req.body;
+
+        if (!message) {
+            return res.status(400).json({ error: 'Message is required' });
+        }
+
+        await contract.submitTransaction('AddMaintenanceLog', req.params.id, message);
+        console.log(`Transaction has been submitted: AddMaintenanceLog ${req.params.id}`);
+
+        await gateway.disconnect();
+        res.json({ success: true, message: `Maintenance log added to part ${req.params.id}` });
     } catch (error) {
         console.error(`Failed to submit transaction: ${error}`);
         res.status(500).json({ error: error.message });

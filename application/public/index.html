@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Spare Parts Blockchain Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            min-height: 100vh;
+            color: #e8e8e8;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 40px 20px;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #00d9ff, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #888;
+            margin-bottom: 40px;
+            font-size: 1.1rem;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 15px 20px;
+            font-size: 1rem;
+            border: 2px solid #333;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.05);
+            color: #fff;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            border-color: #00d9ff;
+        }
+
+        input[type="text"]::placeholder {
+            color: #666;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 1rem;
+            font-weight: 600;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00d9ff, #00ff88);
+            color: #1a1a2e;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(0, 217, 255, 0.3);
+        }
+
+        .btn-secondary {
+            background: rgba(255,255,255,0.1);
+            color: #fff;
+            border: 2px solid #333;
+        }
+
+        .btn-secondary:hover {
+            border-color: #00d9ff;
+        }
+
+        .quick-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+        }
+
+        .quick-buttons button {
+            padding: 10px 20px;
+            font-size: 0.9rem;
+        }
+
+        .part-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 20px;
+            padding: 30px;
+            border: 1px solid rgba(255,255,255,0.1);
+            display: none;
+        }
+
+        .part-card.visible {
+            display: block;
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .part-content {
+            display: grid;
+            grid-template-columns: 1fr 200px;
+            gap: 30px;
+            align-items: start;
+        }
+
+        .part-details h2 {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            color: #00d9ff;
+        }
+
+        .detail-row {
+            display: flex;
+            padding: 12px 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .detail-label {
+            width: 140px;
+            color: #888;
+            font-weight: 500;
+        }
+
+        .detail-value {
+            flex: 1;
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .genuine-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        .genuine-true {
+            background: rgba(0, 255, 136, 0.2);
+            color: #00ff88;
+        }
+
+        .genuine-false {
+            background: rgba(255, 68, 68, 0.2);
+            color: #ff4444;
+        }
+
+        .qr-section {
+            text-align: center;
+        }
+
+        .qr-section img {
+            width: 180px;
+            height: 180px;
+            border-radius: 12px;
+            background: #fff;
+            padding: 10px;
+        }
+
+        .qr-label {
+            margin-top: 10px;
+            font-size: 0.85rem;
+            color: #888;
+        }
+
+        .error-message {
+            background: rgba(255, 68, 68, 0.1);
+            border: 1px solid rgba(255, 68, 68, 0.3);
+            color: #ff6b6b;
+            padding: 15px 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error-message.visible {
+            display: block;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            display: none;
+        }
+
+        .loading.visible {
+            display: block;
+        }
+
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(255,255,255,0.1);
+            border-top-color: #00d9ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .history-section, .maintenance-section {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .history-section h3, .maintenance-section h3 {
+            color: #00d9ff;
+            margin-bottom: 15px;
+        }
+
+        .history-item, .maintenance-item {
+            background: rgba(0,0,0,0.2);
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+        }
+
+        .history-item .timestamp {
+            color: #888;
+            font-size: 0.8rem;
+        }
+
+        .maintenance-item {
+            border-left: 3px solid #ff9f43;
+        }
+
+        .maintenance-item .log-time {
+            color: #ff9f43;
+            font-size: 0.8rem;
+            margin-bottom: 5px;
+        }
+
+        .add-maintenance {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .add-maintenance input {
+            flex: 1;
+            padding: 12px 15px;
+            font-size: 0.9rem;
+            border: 2px solid #333;
+            border-radius: 8px;
+            background: rgba(255,255,255,0.05);
+            color: #fff;
+            outline: none;
+        }
+
+        .add-maintenance input:focus {
+            border-color: #ff9f43;
+        }
+
+        .add-maintenance button {
+            padding: 12px 20px;
+            font-size: 0.9rem;
+            background: linear-gradient(135deg, #ff9f43, #ff6b6b);
+            color: #fff;
+        }
+
+        .no-logs {
+            color: #888;
+            font-style: italic;
+        }
+
+        @media (max-width: 600px) {
+            .part-content {
+                grid-template-columns: 1fr;
+            }
+            .qr-section {
+                order: -1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔗 Spare Parts Tracker</h1>
+        <p class="subtitle">Blockchain-powered authenticity verification</p>
+
+        <div class="search-box">
+            <input type="text" id="partId" placeholder="Enter Part ID (e.g., part1)" />
+            <button class="btn-primary" onclick="searchPart()">Search</button>
+        </div>
+
+        <div class="quick-buttons">
+            <span style="color: #888; line-height: 40px;">Quick access:</span>
+            <button class="btn-secondary" onclick="loadPart('part10')">part1</button>
+            <button class="btn-secondary" onclick="loadPart('part2')">part2</button>
+            <button class="btn-secondary" onclick="loadPart('part3')">part3</button>
+        </div>
+
+        <div class="error-message" id="error"></div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Fetching from blockchain...</p>
+        </div>
+
+        <div class="part-card" id="partCard">
+            <div class="part-content">
+                <div class="part-details">
+                    <h2 id="partName">-</h2>
+                    <div class="detail-row">
+                        <span class="detail-label">Part ID</span>
+                        <span class="detail-value" id="partIdValue">-</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Manufacturer</span>
+                        <span class="detail-value" id="manufacturer">-</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Current Owner</span>
+                        <span class="detail-value" id="owner">-</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Production Date</span>
+                        <span class="detail-value" id="productionDate">-</span>
+                    </div>
+                    <div class="detail-row">
+                        <span class="detail-label">Authenticity</span>
+                        <span class="detail-value">
+                            <span class="genuine-badge" id="genuine">-</span>
+                        </span>
+                    </div>
+                </div>
+                <div class="qr-section">
+                    <img id="qrCode" src="" alt="QR Code" />
+                    <p class="qr-label">Scan to verify</p>
+                </div>
+            </div>
+
+            <div class="maintenance-section">
+                <h3>🔧 Maintenance Logs</h3>
+                <div id="maintenanceList"></div>
+                <div class="add-maintenance">
+                    <input type="text" id="maintenanceMessage" placeholder="Enter maintenance note (e.g., Oil changed at 50,000 km)" />
+                    <button onclick="addMaintenanceLog()">Add Log</button>
+                </div>
+            </div>
+
+            <div class="history-section">
+                <h3>📜 Transaction History</h3>
+                <div id="historyList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000';
+
+        function searchPart() {
+            const partId = document.getElementById('partId').value.trim();
+            if (partId) {
+                loadPart(partId);
+            }
+        }
+
+        // Allow Enter key to search
+        document.getElementById('partId').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') searchPart();
+        });
+
+        async function loadPart(partId) {
+            const loading = document.getElementById('loading');
+            const partCard = document.getElementById('partCard');
+            const error = document.getElementById('error');
+
+            // Reset UI
+            loading.classList.add('visible');
+            partCard.classList.remove('visible');
+            error.classList.remove('visible');
+
+            try {
+                // Fetch part details
+                const response = await fetch(`${API_URL}/parts/${partId}`);
+                if (!response.ok) {
+                    throw new Error('Part not found');
+                }
+                const part = await response.json();
+
+                // Update UI with part data
+                document.getElementById('partName').textContent = part.name || '-';
+                document.getElementById('partIdValue').textContent = part.ID || '-';
+                document.getElementById('manufacturer').textContent = part.manufacturer || '-';
+                document.getElementById('owner').textContent = part.owner || '-';
+                document.getElementById('productionDate').textContent = part.productionDate || '-';
+                
+                const genuineBadge = document.getElementById('genuine');
+                if (part.isGenuine) {
+                    genuineBadge.textContent = '✓ Genuine';
+                    genuineBadge.className = 'genuine-badge genuine-true';
+                } else {
+                    genuineBadge.textContent = '✗ Not Verified';
+                    genuineBadge.className = 'genuine-badge genuine-false';
+                }
+
+                // Set QR code
+                if (part.qrCode) {
+                    document.getElementById('qrCode').src = part.qrCode;
+                }
+
+                // Display maintenance logs
+                displayMaintenanceLogs(part.maintenanceLogs || []);
+
+                // Fetch history
+                try {
+                    const historyResponse = await fetch(`${API_URL}/parts/${partId}/history`);
+                    if (historyResponse.ok) {
+                        const history = await historyResponse.json();
+                        displayHistory(history);
+                    }
+                } catch (histErr) {
+                    console.log('Could not load history');
+                }
+
+                // Store current part ID for adding maintenance
+                window.currentPartId = partId;
+
+                // Show card
+                loading.classList.remove('visible');
+                partCard.classList.add('visible');
+
+            } catch (err) {
+                loading.classList.remove('visible');
+                error.textContent = `Error: ${err.message}`;
+                error.classList.add('visible');
+            }
+        }
+
+        function displayHistory(history) {
+            const historyList = document.getElementById('historyList');
+            
+            if (!history || history.length === 0) {
+                historyList.innerHTML = '<p style="color: #888;">No history available</p>';
+                return;
+            }
+
+            historyList.innerHTML = history.map(item => `
+                <div class="history-item">
+                    ${item.isDelete ? 
+                        '<strong style="color: #ff6b6b;">🗑️ Deleted</strong>' : 
+                        `<strong>Owner:</strong> ${item.value?.owner || '-'}`
+                    }
+                    <div class="timestamp">
+                        📅 ${new Date(item.timestamp).toLocaleString()}<br>
+                        🔑 TX: ${item.txId.substring(0, 20)}...
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function displayMaintenanceLogs(logs) {
+            const maintenanceList = document.getElementById('maintenanceList');
+            
+            if (!logs || logs.length === 0) {
+                maintenanceList.innerHTML = '<p class="no-logs">No maintenance logs yet</p>';
+                return;
+            }
+
+            maintenanceList.innerHTML = logs.map(log => {
+                // Parse timestamp from log format: [2024-12-11T17:30:00Z] Message
+                const match = log.match(/^\[([^\]]+)\]\s*(.*)$/);
+                if (match) {
+                    const timestamp = match[1];
+                    const message = match[2];
+                    return `
+                        <div class="maintenance-item">
+                            <div class="log-time">🕐 ${new Date(timestamp).toLocaleString()}</div>
+                            <div>${message}</div>
+                        </div>
+                    `;
+                }
+                return `<div class="maintenance-item">${log}</div>`;
+            }).join('');
+        }
+
+        async function addMaintenanceLog() {
+            const messageInput = document.getElementById('maintenanceMessage');
+            const message = messageInput.value.trim();
+            
+            if (!message) {
+                alert('Please enter a maintenance note');
+                return;
+            }
+
+            if (!window.currentPartId) {
+                alert('Please search for a part first');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/parts/${window.currentPartId}/maintenance`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to add maintenance log');
+                }
+
+                // Clear input and reload part
+                messageInput.value = '';
+                loadPart(window.currentPartId);
+                
+            } catch (err) {
+                alert(`Error: ${err.message}`);
+            }
+        }
+
+        // Allow Enter key to add maintenance log
+        document.getElementById('maintenanceMessage').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addMaintenanceLog();
+        });
+    </script>
+</body>
+</html>
+

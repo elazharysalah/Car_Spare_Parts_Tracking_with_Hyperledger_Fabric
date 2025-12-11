@@ -1,0 +1,16 @@
+{
+  "name": "spare-parts-api",
+  "version": "1.0.0",
+  "description": "API for Spare Parts Tracking",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "fabric-network": "^2.2.19",
+    "fabric-ca-client": "^2.2.19",
+    "body-parser": "^1.20.2",
+    "cors": "^2.8.5"
+  }
+}

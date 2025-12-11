@@ -1,0 +1,41 @@
+[
+    {
+        "txId": "f822160c208563979742f179f7680acb786d5b2b9c433518c05e41835b7ba25e",
+        "timestamp": "2025-12-11T16:32:29.639706809Z",
+        "isDelete": false,
+        "value": {
+            "ID": "part10",
+            "name": "Brake Disc",
+            "manufacturer": "Brembo",
+            "owner": "Dealer",
+            "isGenuine": true,
+            "productionDate": "2024-06-01"
+        }
+    },
+    {
+        "txId": "a8fdf8d856939c584d55d7759a09e79679dc65104c9fedbb7e80a940ccd5803b",
+        "timestamp": "2025-12-11T16:32:15.198021251Z",
+        "isDelete": false,
+        "value": {
+            "ID": "part10",
+            "name": "Brake Disc",
+            "manufacturer": "Brembo",
+            "owner": "Distributor",
+            "isGenuine": true,
+            "productionDate": "2024-06-01"
+        }
+    },
+    {
+        "txId": "bd357e7eafb6dd20f60050be6b5eee4689a0b04e6adc1bde19f55a7f21776d79",
+        "timestamp": "2025-12-11T16:32:10.653445782Z",
+        "isDelete": false,
+        "value": {
+            "ID": "part10",
+            "name": "Brake Disc",
+            "manufacturer": "Brembo",
+            "owner": "Factory",
+            "isGenuine": true,
+            "productionDate": "2024-06-01"
+        }
+    }
+]
